@@ -234,19 +234,18 @@ public partial class BatEditor : Window
             return;
         }
 
-        if (!OperatingSystem.IsWindows())
-        {
-            await EditorDialogs.ShowMessageAsync(this, "!", "Batch files can only be run on Windows.");
-            return;
-        }
-
         try
         {
-            using var bat = Process.Start(new ProcessStartInfo
+            var path = listprojectstring[ListProject.SelectedIndex];
+            using var bat = Process.Start(BatchFileRunner.CreateStartInfo(path));
+            if (!OperatingSystem.IsWindows() && bat is not null)
             {
-                FileName = listprojectstring[ListProject.SelectedIndex],
-                UseShellExecute = true
-            });
+                await bat.WaitForExitAsync();
+                if (bat.ExitCode != 0 && IsVisible)
+                {
+                    await EditorDialogs.ShowMessageAsync(this, "!", $"Wine exited with code {bat.ExitCode}.");
+                }
+            }
         }
         catch (Exception error) when (FileDialogs.IsFileError(error) || error is Win32Exception or InvalidOperationException)
         {

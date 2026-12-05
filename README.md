@@ -21,4 +21,6 @@ dotnet run --project BatIDE/BatIDE.csproj
 ```
 
 Select a file in the editor's project list before using **Save** or **Test**.
-**Test** opens the saved `.bat` file on Windows.
+**Test** runs the saved `.bat` file. On Linux and macOS, install Wine first.
+BatIDE looks for `wine` or `wine64` on `PATH` and in common installation directories, including Homebrew and WineHQ app bundles on macOS.
+The Wine console runs the script from the folder that contains it.
