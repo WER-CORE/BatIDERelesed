@@ -1,0 +1,130 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:BatIDE"
+        x:Class="BatIDE.BatEditor"
+        Title="BatEditor" Icon="avares://BatIDE/LOGO3.ico"
+        Width="1118" Height="561" CanResize="False" WindowDecorations="None"
+        Background="Black" Foreground="#F0F0F0" FontFamily="{StaticResource BatIDEFont}">
+  <Window.Styles>
+    <Style Selector="MenuItem.toolbar-item">
+      <Setter Property="Foreground" Value="#B9D1EA" />
+      <Setter Property="Height" Value="24" />
+      <Setter Property="Margin" Value="0" />
+    </Style>
+  </Window.Styles>
+  <Grid RowDefinitions="63,*,2,28" ColumnDefinitions="*,9,251">
+    <Border Grid.ColumnSpan="3" Background="Black" PointerPressed="BatEditor_MouseDown">
+      <Grid ColumnDefinitions="*,43,6,43,27,32,6,32,12" VerticalAlignment="Top" Margin="0,9,0,0">
+        <TextBlock x:Name="NameProject" FontSize="21.6" Margin="0,0,8,0"
+                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+        <Button x:Name="button2" Grid.Column="1" Classes="window-button" Padding="0"
+                Width="43" Height="34" Margin="0,3,0,0" Click="button2_Click"
+                ToolTip.Tip="Undo" AutomationProperties.Name="Undo">
+          <Image Source="avares://BatIDE/Image/Editor/Undo.png" Width="43" Height="34" Stretch="Fill" />
+        </Button>
+        <Button x:Name="button1" Grid.Column="3" Classes="window-button" Padding="0"
+                Width="43" Height="34" Margin="0,3,0,0" Click="button1_Click"
+                ToolTip.Tip="Redo" AutomationProperties.Name="Redo">
+          <Image Source="avares://BatIDE/Image/Editor/Redo.png" Width="43" Height="34" Stretch="Fill" />
+        </Button>
+        <Button x:Name="HideEditor" Grid.Column="5" Classes="window-button" Content="-"
+                Width="32" Height="36" FontSize="21.6" VerticalAlignment="Top"
+                AutomationProperties.Name="Minimize"
+                PointerEntered="HideEditor_MouseEnter" PointerExited="HideEditor_MouseLeave"
+                Click="HideEditor_Click" />
+        <Button x:Name="CloseEditor" Grid.Column="7" Classes="window-button" Content="X"
+                Width="32" Height="36" FontSize="21.6" VerticalAlignment="Top"
+                AutomationProperties.Name="Close"
+                PointerEntered="CloseEditor_MouseEnter" PointerExited="CloseEditor_MouseLeave"
+                Click="CloseEditor_Click" />
+      </Grid>
+    </Border>
+
+    <Grid Grid.Row="1" Background="Black">
+      <Image x:Name="EditorBackground" Stretch="Uniform" IsHitTestVisible="False" />
+      <local:BatTextEditor x:Name="CodeTXT" Background="Transparent" Foreground="#F0F0F0"
+                           FontFamily="{StaticResource BatIDEFont}" FontSize="18.4"
+                           ShowLineNumbers="True" LineNumbersForeground="SpringGreen" />
+    </Grid>
+    <ListBox x:Name="ListProject" Grid.Row="1" Grid.Column="2" Background="Black"
+             BorderBrush="Gray" BorderThickness="1" Padding="0" FontSize="18.4"
+             SelectionChanged="ListProject_SelectedIndexChanged">
+      <ListBox.Styles>
+        <Style Selector="ListBoxItem">
+          <Setter Property="MinHeight" Value="29" />
+          <Setter Property="Padding" Value="2,0" />
+        </Style>
+      </ListBox.Styles>
+    </ListBox>
+
+    <Menu x:Name="menuStrip1" Grid.Row="3" Grid.ColumnSpan="3" Background="Black"
+          FontSize="12" Padding="0">
+      <MenuItem Classes="toolbar-item" Width="79" Click="saveToolStripMenuItem_Click"
+                AutomationProperties.Name="Save">
+        <MenuItem.Header>
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <Image Source="avares://BatIDE/Image/Editor/Save.png" Width="20" Height="20" />
+            <TextBlock Text="Save" VerticalAlignment="Center" />
+          </StackPanel>
+        </MenuItem.Header>
+      </MenuItem>
+      <MenuItem Classes="toolbar-item" Width="79" Click="testToolStripMenuItem_Click"
+                AutomationProperties.Name="Test">
+        <MenuItem.Header>
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <Image Source="avares://BatIDE/Image/Editor/Test.png" Width="20" Height="20" />
+            <TextBlock Text="Test" VerticalAlignment="Center" />
+          </StackPanel>
+        </MenuItem.Header>
+      </MenuItem>
+      <MenuItem Classes="toolbar-item" Width="79" AutomationProperties.Name="File">
+        <MenuItem.Header>
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <Image Source="avares://BatIDE/Image/Editor/File.png" Width="20" Height="20" />
+            <TextBlock Text="File" VerticalAlignment="Center" />
+          </StackPanel>
+        </MenuItem.Header>
+        <MenuItem Header="Create" Click="createToolStripMenuItem_Click">
+          <MenuItem.Icon>
+            <Image Source="avares://BatIDE/Image/Editor/Save.png" Width="20" Height="20" />
+          </MenuItem.Icon>
+        </MenuItem>
+        <MenuItem Header="Open" Click="openToolStripMenuItem_Click">
+          <MenuItem.Icon>
+            <Image Source="avares://BatIDE/Image/Editor/Open.png" Width="20" Height="20" />
+          </MenuItem.Icon>
+        </MenuItem>
+      </MenuItem>
+      <MenuItem Classes="toolbar-item" Width="106" AutomationProperties.Name="Setting">
+        <MenuItem.Header>
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <Image Source="avares://BatIDE/Image/Editor/Setting.png" Width="20" Height="20" />
+            <TextBlock Text="Setting" VerticalAlignment="Center" />
+          </StackPanel>
+        </MenuItem.Header>
+        <MenuItem Header="Background Editor Code" Click="backgroundEditorCodeToolStripMenuItem_Click" />
+      </MenuItem>
+      <MenuItem Classes="toolbar-item" Width="160" Click="documentalToolStripMenuItem_Click"
+                AutomationProperties.Name="Documentation">
+        <MenuItem.Header>
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <Image Source="avares://BatIDE/Image/Editor/Documentation.png" Width="20" Height="20" />
+            <TextBlock Text="Documentation" VerticalAlignment="Center" />
+          </StackPanel>
+        </MenuItem.Header>
+      </MenuItem>
+      <MenuItem Classes="toolbar-item" Width="79" AutomationProperties.Name="Find">
+        <MenuItem.Header>
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <Image Source="avares://BatIDE/Image/Editor/Find.png" Width="20" Height="20" />
+            <TextBlock Text="Find" VerticalAlignment="Center" />
+          </StackPanel>
+        </MenuItem.Header>
+        <MenuItem Header="Find" HotKey="Ctrl+F" Click="findToolStripMenuItem1_Click" />
+        <MenuItem Header="Find the term" HotKey="Ctrl+G" Click="findToGOToolStripMenuItem_Click" />
+        <MenuItem Header="Replace" HotKey="Ctrl+H" Click="findAndReplaceToolStripMenuItem_Click" />
+      </MenuItem>
+      <MenuItem Classes="toolbar-item" Width="113" Header="Сommenting" Click="сommentingToolStripMenuItem_Click" />
+    </Menu>
+  </Grid>
+</Window>

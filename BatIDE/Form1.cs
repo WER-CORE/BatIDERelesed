@@ -1,120 +1,103 @@
-﻿using BatIDE.Properties;
-using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
-using System.Drawing;
-using System.IO;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Windows.Forms;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Media;
 
-namespace BatIDE
+namespace BatIDE;
+
+public partial class Form1 : Window
 {
-    public partial class Form1 : Form
+    public static bool IsActivedFormEditor;
+
+    public Form1()
     {
-        public Form1()
-        {
-            InitializeComponent();
-        }
-        public static bool IsActivedFormEditor;
-        private void CloseForms_Click(object sender, EventArgs e)
-        {
-            this.Close();
-        }
+        InitializeComponent();
+    }
 
-        private void Open_MouseEnter(object sender, EventArgs e)
-        {
-            Open.Text = "Open x";
-            Open.BackColor = Color.Green;
-        }
+    private void CloseForms_Click(object? sender, RoutedEventArgs e)
+    {
+        Close();
+    }
 
-        private void Open_MouseLeave(object sender, EventArgs e)
-        {
-            Open.Text = "Open";
-            Open.BackColor = Color.Black;
-        }
+    private void Open_MouseEnter(object? sender, PointerEventArgs e)
+    {
+        OpenFileButton.Content = "Open x";
+        OpenFileButton.Background = Brushes.Green;
+    }
 
-        private void Create_MouseEnter(object sender, EventArgs e)
-        {
-            Create.Text = "Create x";
-            Create.BackColor = Color.Green;
-        }
+    private void Open_MouseLeave(object? sender, PointerEventArgs e)
+    {
+        OpenFileButton.Content = "Open";
+        OpenFileButton.Background = Brushes.Black;
+    }
 
-        private void Create_MouseLeave(object sender, EventArgs e)
-        {
-            Create.Text = "Create";
-            Create.BackColor = Color.Black;
-        }
+    private void Create_MouseEnter(object? sender, PointerEventArgs e)
+    {
+        Create.Content = "Create x";
+        Create.Background = Brushes.Green;
+    }
 
-        private void Create_Click(object sender, EventArgs e)
-        {
-            SaveFileDialog saveFileDialog = new SaveFileDialog();
-            saveFileDialog.Filter = "Bat Files | *.bat";
+    private void Create_MouseLeave(object? sender, PointerEventArgs e)
+    {
+        Create.Content = "Create";
+        Create.Background = Brushes.Black;
+    }
 
-            if (saveFileDialog.ShowDialog() == DialogResult.OK)
+    private async void Create_Click(object? sender, RoutedEventArgs e)
+    {
+        await OpenProjectAsync(create: true);
+    }
+
+    private async void Open_Click(object? sender, RoutedEventArgs e)
+    {
+        await OpenProjectAsync(create: false);
+    }
+
+    private async Task OpenProjectAsync(bool create)
+    {
+        try
+        {
+            var path = await FileDialogs.SelectProjectAsync(this, create);
+            if (path is null)
             {
-                File.Create(saveFileDialog.FileName).Close();
+                return;
+            }
 
-                Settings1.Default.path = saveFileDialog.FileName;
-                Settings1.Default.name = Path.GetFileName(saveFileDialog.FileName);
-                Settings1.Default.Save();
-
-                if (IsActivedFormEditor == false)
-                {
-                    IsActivedFormEditor = true;
-                    BatEditor batEditor = new BatEditor();
-                    batEditor.Enabled = true;
-                    batEditor.Show();
-                }
+            if (!IsActivedFormEditor)
+            {
+                var batEditor = new BatEditor();
+                batEditor.Show();
+                IsActivedFormEditor = true;
             }
         }
-
-        private void Open_Click(object sender, EventArgs e)
+        catch (Exception error) when (FileDialogs.IsFileError(error))
         {
-            OpenFileDialog openFileDialog = new OpenFileDialog();
-            openFileDialog.Filter = "Bat Files | *.bat";
-
-            if (openFileDialog.ShowDialog() == DialogResult.OK)
-            {
-
-                Settings1.Default.path = openFileDialog.FileName;
-                Settings1.Default.name = Path.GetFileName(openFileDialog.FileName);
-                Settings1.Default.Save();
-
-                if (IsActivedFormEditor == false)
-                {
-                    IsActivedFormEditor = true;
-                    BatEditor batEditor = new BatEditor();
-                    batEditor.Enabled = true;
-                    batEditor.Show();
-                }
-            }
+            await EditorDialogs.ShowMessageAsync(this, "!", error.Message);
         }
-        private void CloseForms_MouseEnter_1(object sender, EventArgs e)
-        {
-            CloseForms.BackColor = Color.Red;
-        }
+    }
 
-        private void CloseForms_MouseLeave_1(object sender, EventArgs e)
-        {
-            CloseForms.BackColor = Color.Black;
-        }
+    private void CloseForms_MouseEnter_1(object? sender, PointerEventArgs e)
+    {
+        CloseForms.Background = Brushes.Red;
+    }
 
-        private void HideForms_Click_1(object sender, EventArgs e)
-        {
-            this.WindowState = FormWindowState.Minimized;
-        }
+    private void CloseForms_MouseLeave_1(object? sender, PointerEventArgs e)
+    {
+        CloseForms.Background = Brushes.Black;
+    }
 
-        private void HideForms_MouseEnter_1(object sender, EventArgs e)
-        {
-            HideForms.BackColor = Color.Aqua;
-        }
+    private void HideForms_Click_1(object? sender, RoutedEventArgs e)
+    {
+        WindowState = WindowState.Minimized;
+    }
 
-        private void HideForms_MouseLeave_1(object sender, EventArgs e)
-        {
-            HideForms.BackColor = Color.Black;
-        }
+    private void HideForms_MouseEnter_1(object? sender, PointerEventArgs e)
+    {
+        HideForms.Background = Brushes.Aqua;
+    }
+
+    private void HideForms_MouseLeave_1(object? sender, PointerEventArgs e)
+    {
+        HideForms.Background = Brushes.Black;
     }
 }
