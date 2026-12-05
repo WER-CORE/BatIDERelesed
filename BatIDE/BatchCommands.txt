@@ -1,0 +1,93 @@
+@echo off
+echo text
+echo.
+set variable=value
+setlocal
+endlocal
+if condition command
+if exist file command
+if not condition command
+if not exist file command
+goto label
+goto :eof
+call :label
+shift
+for %%variable in (set) do command [command-parameters]
+for /f "options" %%variable in (file-set) do command [command-parameters]
+for /l %%variable in (start,step,end) do command [command-parameters]
+for /d %%variable in (set) do command [command-parameters]
+for /r [[drive:]path] %%variable in (set) do command [command-parameters]
+for /f "tokens=* delims= " %%variable in (file-set) do command [command-parameters]
+set /p variable=[promptString]
+choice /c choices /n /m promptString
+pause
+copy source destination [/y]
+move source destination [/y]
+rename old new
+del file
+rmdir directory
+mkdir directory
+attrib [±R] [±A] [±S] [±H] [drive:][path][filename] [/s] [/d]
+cls
+title text
+start "title" [/d path] [options] "command" [parameters]
+call :label
+echo !variable!
+set "variable=value"
+for %%A in ("%variable%") do command [command-parameters]
+for /f "usebackq tokens=* delims=" %%A in ("file") do command [command-parameters]
+setlocal enabledelayedexpansion
+endlocal & set variable=value
+if errorlevel number command
+if defined variable command
+choice /t timeout /d choice /n /m promptString
+xcopy source destination /s /i /y
+xcopy source destination /s /i /d
+xcopy source destination /s /i /d /y
+md directory
+rd directory
+attrib -R -A -S -H [drive:][path][filename] [/s] [/d]
+goto :label
+shift /n
+set /a variable=expression
+for %%variable in ("string") do command [command-parameters]
+for /f %%variable in ('command') do command [command-parameters]
+for %%variable in (set) do ( command [command-parameters] )
+for /f "tokens=*" %%variable in ('command') do ( command [command-parameters] )
+set /p "variable=promptText"
+if exist "filename" ( command [command-parameters] ) else ( command [command-parameters] )
+start "" "command"
+timeout /t seconds /nobreak
+choice /c choices /n /t timeout /d default /m promptString
+if not defined variable command
+setlocal disabledelayedexpansion
+popd
+pushd
+assoc
+ftype
+choice /c choices /n /t timeout /d default /m promptString
+xcopy source destination /s /i
+xcopy source destination /s /i /y
+robocopy source destination [file(s)] [options]
+erase file
+rename
+pause
+break
+rem
+for /f "delims=" %%variable in ("string") do command [command-parameters]
+for /f "tokens=* delims=" %%variable in ('command') do command [command-parameters]
+for /l %%variable in (start,step,end) do ( command [command-parameters] )
+for /d %%variable in ("directory") do ( command [command-parameters] )
+set /a "variable+=value"
+set /a "variable-=value"
+choice /c choices /n /t timeout /m promptString
+takeown
+icacls
+schtasks
+bcdedit
+sc
+powercfg
+reg
+wevtutil
+wmic
+driverquery

@@ -1,248 +1,317 @@
-﻿using AutocompleteMenuNS;
-using FastColoredTextBoxNS;
-using Microsoft.CSharp;
-using System;
-using System.CodeDom.Compiler;
-using System.Collections.Generic;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform.Storage;
 using System.ComponentModel;
-using System.Data;
 using System.Diagnostics;
-using System.Drawing;
-using System.IO;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Windows.Forms;
+using System.Text.RegularExpressions;
 
-namespace BatIDE
+namespace BatIDE;
+
+public partial class BatEditor : Window
 {
-    public partial class BatEditor : Form
+    private readonly List<string> listprojectstring = [];
+    private int loadedProjectIndex = -1;
+    private SearchDialog? findDialog;
+    private SearchDialog? replaceDialog;
+
+    public BatEditor()
     {
-        List<string> listprojectstring = new List<string>();
-        public BatEditor()
-        {
-            InitializeComponent();
-            NameProject.Text = Settings1.Default.name + " - " + Settings1.Default.path;
-            CodeTXT.Text = File.ReadAllText(Settings1.Default.path);
+        InitializeComponent();
 
-            if (!listprojectstring.Contains(Settings1.Default.path))
+        var path = Settings1.Default.path;
+        var name = Settings1.Default.name;
+        NameProject.Text = name + " - " + path;
+        CodeTXT.Text = File.ReadAllText(path);
+        CodeTXT.Document.UndoStack.ClearAll();
+
+        AddProject(path, name);
+        Opened += (_, _) => CodeTXT.TextArea.Focus();
+        CodeTXT.KeyDown += CodeTXT_KeyDown;
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        Form1.IsActivedFormEditor = false;
+        findDialog?.Close();
+        replaceDialog?.Close();
+        (EditorBackground.Source as Bitmap)?.Dispose();
+        EditorBackground.Source = null;
+        base.OnClosed(e);
+    }
+
+    private void CloseEditor_Click(object? sender, RoutedEventArgs e)
+    {
+        Close();
+    }
+
+    private void HideEditor_Click(object? sender, RoutedEventArgs e)
+    {
+        WindowState = WindowState.Minimized;
+    }
+
+    private void CloseEditor_MouseEnter(object? sender, PointerEventArgs e)
+    {
+        CloseEditor.Background = Brushes.Red;
+    }
+
+    private void CloseEditor_MouseLeave(object? sender, PointerEventArgs e)
+    {
+        CloseEditor.Background = Brushes.Black;
+    }
+
+    private void HideEditor_MouseEnter(object? sender, PointerEventArgs e)
+    {
+        HideEditor.Background = Brushes.Aqua;
+    }
+
+    private void HideEditor_MouseLeave(object? sender, PointerEventArgs e)
+    {
+        HideEditor.Background = Brushes.Black;
+    }
+
+    private async void saveToolStripMenuItem_Click(object? sender, RoutedEventArgs e)
+    {
+        if (ListProject.SelectedIndex < 0)
+        {
+            await EditorDialogs.ShowMessageAsync(this, "!", "Please click on the project you want to save");
+            return;
+        }
+
+        try
+        {
+            File.WriteAllText(listprojectstring[ListProject.SelectedIndex], CodeTXT.Text);
+        }
+        catch (Exception error) when (FileDialogs.IsFileError(error))
+        {
+            await EditorDialogs.ShowMessageAsync(this, "!", error.Message);
+        }
+    }
+
+    private async void createToolStripMenuItem_Click(object? sender, RoutedEventArgs e)
+    {
+        await AddProjectAsync(create: true);
+    }
+
+    private async void openToolStripMenuItem_Click(object? sender, RoutedEventArgs e)
+    {
+        await AddProjectAsync(create: false);
+    }
+
+    private async Task AddProjectAsync(bool create)
+    {
+        try
+        {
+            var path = await FileDialogs.SelectProjectAsync(this, create);
+            if (path is null)
             {
-                listprojectstring.Add(Settings1.Default.path);
-                ListProject.Items.Add(Settings1.Default.name);
-            }
-        }
-
-        private void CloseEditor_Click(object sender, EventArgs e)
-        {
-            Form1.IsActivedFormEditor = false;
-            this.Close();
-        }
-
-        private void HideEditor_Click(object sender, EventArgs e)
-        {
-            this.WindowState = FormWindowState.Minimized;
-        }
-
-        private void CloseEditor_MouseEnter(object sender, EventArgs e)
-        {
-            CloseEditor.BackColor = Color.Red;
-        }
-
-        private void CloseEditor_MouseLeave(object sender, EventArgs e)
-        {
-            CloseEditor.BackColor = Color.Black;
-        }
-
-        private void HideEditor_MouseEnter(object sender, EventArgs e)
-        {
-            HideEditor.BackColor = Color.Aqua;
-        }
-
-        private void HideEditor_MouseLeave(object sender, EventArgs e)
-        {
-            HideEditor.BackColor = Color.Black;
-        }
-
-        private void saveToolStripMenuItem_Click(object sender, EventArgs e)
-        {
-            try
-            {
-                File.WriteAllText(listprojectstring[ListProject.SelectedIndex], CodeTXT.Text);
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Please click on the project you want to save", "!", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-        }
-
-        private void createToolStripMenuItem_Click(object sender, EventArgs e)
-        {
-            SaveFileDialog saveFileDialog = new SaveFileDialog();
-            saveFileDialog.Filter = "Bat Files | *.bat";
-
-            if (saveFileDialog.ShowDialog() == DialogResult.OK)
-            {
-                File.Create(saveFileDialog.FileName).Close();
-
-                Settings1.Default.path = saveFileDialog.FileName;
-                Settings1.Default.name = Path.GetFileName(saveFileDialog.FileName);
-                Settings1.Default.Save();
-
-                if (!listprojectstring.Contains(Settings1.Default.path))
-                {
-                    listprojectstring.Add(saveFileDialog.FileName);
-                    ListProject.Items.Add(Settings1.Default.name);
-                }
-            }
-        }
-
-        private void openToolStripMenuItem_Click(object sender, EventArgs e)
-        {
-            OpenFileDialog openFileDialog = new OpenFileDialog();
-            openFileDialog.Filter = "Bat Files | *.bat";
-
-            if (openFileDialog.ShowDialog() == DialogResult.OK)
-            {
-
-                Settings1.Default.path = openFileDialog.FileName;
-                Settings1.Default.name = Path.GetFileName(openFileDialog.FileName);
-                Settings1.Default.Save();
-
-                if (!listprojectstring.Contains(Settings1.Default.path))
-                {
-                    listprojectstring.Add(openFileDialog.FileName);
-                    ListProject.Items.Add(Settings1.Default.name);
-                }
-            }
-        }
-
-        private void backgroundEditorCodeToolStripMenuItem_Click(object sender, EventArgs e)
-        {
-            OpenFileDialog backgroundFileDialog = new OpenFileDialog();
-            if (backgroundFileDialog.ShowDialog() == DialogResult.OK)
-            {
-                // Завантаження зображення з обраного файлу
-                Image backgroundImage = Image.FromFile(backgroundFileDialog.FileName);
-
-                // Встановлення зображення як фонового зображення для CodeTXT
-                CodeTXT.BackgroundImage = backgroundImage;
-            }
-        }
-
-        private void ListProject_SelectedIndexChanged(object sender, EventArgs e)
-        {
-            NameProject.Text = ListProject.Items[ListProject.SelectedIndex] + " - " + listprojectstring[ListProject.SelectedIndex];
-            CodeTXT.Text = File.ReadAllText(listprojectstring[ListProject.SelectedIndex]);
-            CodeTXT.ClearUndo();
-        }
-        bool IsMouseDown;
-        private void BatEditor_MouseDown(object sender, MouseEventArgs e)
-        {
-            IsMouseDown = true;
-        }
-
-        private void BatEditor_MouseUp(object sender, MouseEventArgs e)
-        {
-            IsMouseDown = false;
-        }
-
-        private void BatEditor_MouseMove(object sender, MouseEventArgs e)
-        {
-            if (IsMouseDown)
-            {
-                this.Location = new Point(MousePosition.X, MousePosition.Y);
-            }
-        }
-
-        private void documentalToolStripMenuItem_Click(object sender, EventArgs e)
-        {
-            try
-            {
-                using (Process chrome = new Process())
-                {
-                    chrome.StartInfo.FileName = "chrome.exe";
-                    chrome.StartInfo.Arguments = "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/windows-commands";
-                    chrome.Start();
-                }
-            }
-            catch (Exception)
-            {
-                using (Process chrome = new Process())
-                {
-                    chrome.StartInfo.FileName = "msedge.exe";
-                    chrome.StartInfo.Arguments = "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/windows-commands";
-                    chrome.Start();
-                }
+                return;
             }
 
+            AddProject(path, Settings1.Default.name);
+        }
+        catch (Exception error) when (FileDialogs.IsFileError(error))
+        {
+            await EditorDialogs.ShowMessageAsync(this, "!", error.Message);
+        }
+    }
+
+    private void AddProject(string path, string name)
+    {
+        var comparer = OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+        if (!listprojectstring.Contains(path, comparer))
+        {
+            listprojectstring.Add(path);
+            ListProject.Items.Add(name);
+        }
+    }
+
+    private async void backgroundEditorCodeToolStripMenuItem_Click(object? sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+            {
+                Title = "Open",
+                FileTypeFilter = [FilePickerFileTypes.ImageAll, FilePickerFileTypes.All]
+            });
+
+            using var file = files.FirstOrDefault();
+            if (file is null)
+            {
+                return;
+            }
+
+            await using var stream = await file.OpenReadAsync();
+            var previousBackground = EditorBackground.Source as Bitmap;
+            EditorBackground.Source = new Bitmap(stream);
+            previousBackground?.Dispose();
+        }
+        catch (Exception error) when (FileDialogs.IsFileError(error) || error is ArgumentException or InvalidOperationException)
+        {
+            await EditorDialogs.ShowMessageAsync(this, "!", error.Message);
+        }
+    }
+
+    private async void ListProject_SelectedIndexChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        var index = ListProject.SelectedIndex;
+        if (index < 0 || index == loadedProjectIndex)
+        {
+            return;
         }
 
-        private void сommentingToolStripMenuItem_Click(object sender, EventArgs e)
+        var path = listprojectstring[index];
+        try
         {
-            string selectedText = CodeTXT.SelectedText;
-            if(selectedText != "" && selectedText != "::")  
+            CodeTXT.Text = File.ReadAllText(path);
+            CodeTXT.Document.UndoStack.ClearAll();
+            NameProject.Text = ListProject.Items[index] + " - " + path;
+            loadedProjectIndex = index;
+        }
+        catch (Exception error) when (FileDialogs.IsFileError(error))
+        {
+            ListProject.SelectedIndex = loadedProjectIndex;
+            await EditorDialogs.ShowMessageAsync(this, "!", error.Message);
+        }
+    }
+
+    private void BatEditor_MouseDown(object? sender, PointerPressedEventArgs e)
+    {
+        if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+        {
+            BeginMoveDrag(e);
+        }
+    }
+
+    private async void documentalToolStripMenuItem_Click(object? sender, RoutedEventArgs e)
+    {
+        var documentation = new Uri("https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/windows-commands");
+        try
+        {
+            if (!await Launcher.LaunchUriAsync(documentation))
             {
-                // Розділити виділений текст на окремі рядки
-                string[] lines = selectedText.Split(new string[] { Environment.NewLine }, StringSplitOptions.None);
-
-                // Перевірити, чи перший рядок вже коментар, щоб визначити, чи коментувати чи розкоментувати
-                bool isCommented = lines[0].Trim().StartsWith("::") || lines[0].Trim().StartsWith("//");
-
-                // Опрацювання кожного рядка
-                for (int i = 0; i < lines.Length; i++)
-                {
-                    if (isCommented)
-                    {
-                        // Видалити коментар з початку рядка
-                        lines[i] = lines[i].TrimStart(new char[] { ':', '/', ' ' });
-                    }
-                    else
-                    {
-                        // Додати коментар на початок рядка
-                        lines[i] = "::" + lines[i];
-                    }
-                }
-
-                // З'єднати рядки назад
-                string processedText = string.Join(Environment.NewLine, lines);
-
-                // Замінити виділений текст на опрацьований текст
-                CodeTXT.SelectedText = processedText;
+                await EditorDialogs.ShowMessageAsync(this, "!", "Could not open Windows command documentation.");
             }
         }
-
-        private void testToolStripMenuItem_Click(object sender, EventArgs e)
+        catch (Exception error) when (error is Win32Exception or InvalidOperationException)
         {
-            using (Process bat = new Process())
+            await EditorDialogs.ShowMessageAsync(this, "!", error.Message);
+        }
+    }
+
+    private void сommentingToolStripMenuItem_Click(object? sender, RoutedEventArgs e)
+    {
+        string selectedText = CodeTXT.SelectedText;
+        if (selectedText == "" || selectedText == "::")
+        {
+            return;
+        }
+
+        // Retain the document's line endings when editing a selection.
+        string[] lines = Regex.Split(selectedText, "(\\r\\n|\\n|\\r)");
+        bool isCommented = lines[0].Trim().StartsWith("::", StringComparison.Ordinal)
+            || lines[0].Trim().StartsWith("//", StringComparison.Ordinal);
+
+        for (int i = 0; i < lines.Length; i += 2)
+        {
+            lines[i] = isCommented ? lines[i].TrimStart(':', '/', ' ') : "::" + lines[i];
+        }
+
+        string processedText = string.Concat(lines);
+        var selectionStart = CodeTXT.SelectionStart;
+        CodeTXT.SelectedText = processedText;
+        CodeTXT.Select(selectionStart, processedText.Length);
+    }
+
+    private async void testToolStripMenuItem_Click(object? sender, RoutedEventArgs e)
+    {
+        if (ListProject.SelectedIndex < 0)
+        {
+            await EditorDialogs.ShowMessageAsync(this, "!", "Please click on the project you want to test");
+            return;
+        }
+
+        if (!OperatingSystem.IsWindows())
+        {
+            await EditorDialogs.ShowMessageAsync(this, "!", "Batch files can only be run on Windows.");
+            return;
+        }
+
+        try
+        {
+            using var bat = Process.Start(new ProcessStartInfo
             {
-                bat.StartInfo.FileName = listprojectstring[ListProject.SelectedIndex];
-                bat.Start();
-            }
+                FileName = listprojectstring[ListProject.SelectedIndex],
+                UseShellExecute = true
+            });
         }
-
-        private void button2_Click(object sender, EventArgs e)
+        catch (Exception error) when (FileDialogs.IsFileError(error) || error is Win32Exception or InvalidOperationException)
         {
-            CodeTXT.Undo();
+            await EditorDialogs.ShowMessageAsync(this, "!", error.Message);
         }
+    }
 
-        private void button1_Click(object sender, EventArgs e)
+    private void button2_Click(object? sender, RoutedEventArgs e)
+    {
+        CodeTXT.Undo();
+        CodeTXT.TextArea.Focus();
+    }
+
+    private void button1_Click(object? sender, RoutedEventArgs e)
+    {
+        CodeTXT.Redo();
+        CodeTXT.TextArea.Focus();
+    }
+
+    private void findAndReplaceToolStripMenuItem_Click(object? sender, RoutedEventArgs e)
+    {
+        replaceDialog ??= new SearchDialog(CodeTXT, replace: true);
+        replaceDialog.ShowSearch(this);
+    }
+
+    private void findToolStripMenuItem1_Click(object? sender, RoutedEventArgs e)
+    {
+        ShowFindDialog();
+    }
+
+    private void ShowFindDialog()
+    {
+        findDialog ??= new SearchDialog(CodeTXT, replace: false);
+        findDialog.ShowSearch(this);
+    }
+
+    private async void findToGOToolStripMenuItem_Click(object? sender, RoutedEventArgs e)
+    {
+        await EditorDialogs.ShowGoToDialogAsync(this, CodeTXT);
+        CodeTXT.TextArea.Focus();
+    }
+
+    private void CodeTXT_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.F3 && e.KeyModifiers == KeyModifiers.None)
+        {
+            FindNext();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.R && e.KeyModifiers == KeyModifiers.Control)
         {
             CodeTXT.Redo();
+            e.Handled = true;
         }
+    }
 
-        private void findAndReplaceToolStripMenuItem_Click(object sender, EventArgs e)
+    private void FindNext()
+    {
+        if (findDialog is null || !findDialog.HasSearchTerm)
         {
-            CodeTXT.ShowReplaceDialog();
+            ShowFindDialog();
         }
-
-        private void findToolStripMenuItem1_Click(object sender, EventArgs e)
+        else
         {
-            CodeTXT.ShowFindDialog();
-        }
-
-        private void findToGOToolStripMenuItem_Click(object sender, EventArgs e)
-        {
-            CodeTXT.ShowGoToDialog();
+            findDialog.FindNext();
         }
     }
 }
